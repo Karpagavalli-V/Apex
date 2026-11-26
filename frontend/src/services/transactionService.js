@@ -14,6 +14,21 @@ export const transactionService = {
     const response = await apiClient.get(`/transactions/${transactionId}`);
     return response.data.transaction;
   },
+
+  async downloadReceiptPdf(transactionId) {
+    const blobData = await apiClient.get(`/transactions/${transactionId}/receipt/pdf`, {
+      responseType: 'blob',
+    });
+    const blobUrl = window.URL.createObjectURL(new Blob([blobData], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.setAttribute('download', `ApexBank_Receipt_${transactionId}.pdf`);
+    document.body.appendChild(link);
+    link.click();
+    link.parentNode.removeChild(link);
+    window.URL.revokeObjectURL(blobUrl);
+    return true;
+  },
 };
 
 export default transactionService;

@@ -84,6 +84,23 @@ export const bankingService = {
     const response = await apiClient.get(url);
     return response.data || [];
   },
+
+  async downloadStatementPdf(accountId, accountNumber = '', params = {}) {
+    const query = new URLSearchParams(params).toString();
+    const url = `/accounts/${accountId}/statement/pdf${query ? `?${query}` : ''}`;
+    const blobData = await apiClient.get(url, {
+      responseType: 'blob',
+    });
+    const blobUrl = window.URL.createObjectURL(new Blob([blobData], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.setAttribute('download', `ApexBank_Statement_${accountNumber || accountId}.pdf`);
+    document.body.appendChild(link);
+    link.click();
+    link.parentNode.removeChild(link);
+    window.URL.revokeObjectURL(blobUrl);
+    return true;
+  },
 };
 
 export default bankingService;

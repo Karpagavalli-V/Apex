@@ -1,6 +1,8 @@
-from flask import Blueprint, request, jsonify
+import io
+from flask import Blueprint, request, jsonify, send_file
 from app.utils.auth_guards import jwt_required, get_current_user
 from app.services.banking_service import BankingService
+from app.services.statement_service import StatementService
 from app.extensions import mongo_manager
 from app.models.transaction import Transaction
 from app.utils.errors import NotFoundError, AuthorizationError, ValidationError
@@ -58,3 +60,21 @@ def get_transaction_detail(transaction_id: str):
             "transaction": Transaction.serialize(tx)
         }
     }), 200
+
+
+@transactions_bp.route("/<transaction_id>/receipt/pdf", methods=["GET"])
+@jwt_required
+def download_transaction_receipt_pdf(transaction_id: str):
+    """Generates and downloads an official PDF receipt for a specific transaction."""
+    user = get_current_user()
+    pdf_bytes, filename = StatementService.generate_transaction_receipt_pdf(
+        transaction_id=transaction_id,
+        requesting_user=user
+    )
+
+    return send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=filename
+    )

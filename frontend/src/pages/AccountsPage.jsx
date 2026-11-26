@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Smartphone,
   Lock,
+  FileDown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatPaiseToINR, formatDate, maskAccountNumber } from '../utils/formatters';
@@ -46,6 +47,19 @@ export const AccountsPage = () => {
   const [unmaskedAccounts, setUnmaskedAccounts] = useState({});
   const [refreshing, setRefreshing] = useState(false);
   const [showChangePinModal, setShowChangePinModal] = useState(false);
+  const [downloadingStatement, setDownloadingStatement] = useState(false);
+
+  const handleDownloadStatement = async () => {
+    if (!selectedAccount) return;
+    try {
+      setDownloadingStatement(true);
+      await bankingService.downloadStatementPdf(selectedAccount.account_id, selectedAccount.account_number);
+    } catch (err) {
+      console.error('Failed to download statement PDF:', err);
+    } finally {
+      setDownloadingStatement(false);
+    }
+  };
 
   // Fetch account-specific transactions when selected account or filters change
   useEffect(() => {
@@ -319,22 +333,34 @@ export const AccountsPage = () => {
               </p>
             </div>
 
-            {/* Filter by Type */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-medium">Filter:</span>
-              <select
-                value={txTypeFilter}
-                onChange={(e) => {
-                  setTxTypeFilter(e.target.value);
-                  setTxPage(1);
-                }}
-                className="text-xs font-medium rounded-lg border-slate-200 bg-slate-50 py-1.5 px-3 text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            {/* Filter by Type & Download Statement Button */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-500 font-medium">Filter:</span>
+                <select
+                  value={txTypeFilter}
+                  onChange={(e) => {
+                    setTxTypeFilter(e.target.value);
+                    setTxPage(1);
+                  }}
+                  className="text-xs font-medium rounded-lg border-slate-200 bg-slate-50 py-1.5 px-3 text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                >
+                  <option value="">All Transactions</option>
+                  <option value="DEPOSIT">Deposits Only</option>
+                  <option value="WITHDRAWAL">Withdrawals Only</option>
+                  <option value="TRANSFER">Transfers Only</option>
+                </select>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                icon={FileDown}
+                loading={downloadingStatement}
+                onClick={handleDownloadStatement}
+                className="text-xs font-semibold"
               >
-                <option value="">All Transactions</option>
-                <option value="DEPOSIT">Deposits Only</option>
-                <option value="WITHDRAWAL">Withdrawals Only</option>
-                <option value="TRANSFER">Transfers Only</option>
-              </select>
+                Download Statement (PDF)
+              </Button>
             </div>
           </div>
 

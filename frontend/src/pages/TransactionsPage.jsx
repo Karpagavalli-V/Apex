@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  FileDown,
 } from 'lucide-react';
 import transactionService from '../services/transactionService';
 import { formatPaiseToINR, formatDate } from '../utils/formatters';
@@ -32,6 +33,18 @@ export const TransactionsPage = () => {
 
   // Selected Transaction for Details Modal
   const [selectedTx, setSelectedTx] = useState(null);
+  const [downloadingTxId, setDownloadingTxId] = useState(null);
+
+  const handleDownloadReceipt = async (txId) => {
+    try {
+      setDownloadingTxId(txId);
+      await transactionService.downloadReceiptPdf(txId);
+    } catch (err) {
+      console.error('Failed to download receipt PDF:', err);
+    } finally {
+      setDownloadingTxId(null);
+    }
+  };
 
   const fetchTransactions = useCallback(async () => {
     try {
@@ -239,13 +252,23 @@ export const TransactionsPage = () => {
                           </Badge>
                         </td>
                         <td className="py-3.5 px-4 text-center">
-                          <button
-                            onClick={() => setSelectedTx(tx)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
-                            title="Inspect Details"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => setSelectedTx(tx)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+                              title="Inspect Details"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDownloadReceipt(tx.transaction_id)}
+                              disabled={downloadingTxId === tx.transaction_id}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-50"
+                              title="Download Official Receipt (PDF)"
+                            >
+                              <FileDown className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -363,13 +386,24 @@ export const TransactionsPage = () => {
               </div>
             </div>
 
-            <Button
-              variant="secondary"
-              className="w-full justify-center"
-              onClick={() => setSelectedTx(null)}
-            >
-              Close
-            </Button>
+            <div className="flex items-center gap-2.5 pt-1">
+              <Button
+                variant="primary"
+                icon={FileDown}
+                loading={downloadingTxId === selectedTx.transaction_id}
+                onClick={() => handleDownloadReceipt(selectedTx.transaction_id)}
+                className="w-1/2 justify-center text-xs"
+              >
+                Download Receipt (PDF)
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-1/2 justify-center text-xs"
+                onClick={() => setSelectedTx(null)}
+              >
+                Close
+              </Button>
+            </div>
           </div>
         </Modal>
       )}

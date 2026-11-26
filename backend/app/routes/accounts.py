@@ -1,5 +1,5 @@
 import re
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, send_file
 from app.extensions import mongo_manager
 from app.utils.auth_guards import jwt_required, roles_required, get_current_user
 from app.utils.validators import (
@@ -8,6 +8,7 @@ from app.utils.validators import (
     validate_transfer_payload
 )
 from app.services.banking_service import BankingService
+from app.services.statement_service import StatementService
 from app.utils.errors import ValidationError
 
 accounts_bp = Blueprint("accounts", __name__, url_prefix="/api/accounts")
@@ -303,3 +304,27 @@ def get_account_transactions(account_id: str):
         "success": True,
         "data": result
     }), 200
+
+
+@accounts_bp.route("/<account_id>/statement/pdf", methods=["GET"])
+@jwt_required
+def download_account_statement_pdf(account_id: str):
+    """Generates and downloads an official account e-statement PDF."""
+    user = get_current_user()
+    start_date = request.args.get("start_date", "").strip() or None
+    end_date = request.args.get("end_date", "").strip() or None
+
+    pdf_bytes, filename = StatementService.generate_account_statement_pdf(
+        account_id=account_id,
+        requesting_user=user,
+        start_date=start_date,
+        end_date=end_date
+    )
+
+    import io
+    return send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=filename
+    )

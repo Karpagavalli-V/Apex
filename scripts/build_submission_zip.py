@@ -87,14 +87,12 @@ def build_submission():
         print(f"  • {item.name} ({'Dir' if item.is_dir() else 'File'})")
 
     print("\n>>> 3. Compressing into ZIP...")
-    # Remove existing zip files if any
-    if zip_dest_d.exists():
-        zip_dest_d.unlink()
+    # Remove existing local zip if any
     if zip_dest_local.exists():
         zip_dest_local.unlink()
 
-    # Create zip containing Karpagavalli_Apex folder
-    with zipfile.ZipFile(zip_dest_d, "w", zipfile.ZIP_DEFLATED) as zf:
+    # Create zip containing Karpagavalli_Apex folder inside workspace
+    with zipfile.ZipFile(zip_dest_local, "w", zipfile.ZIP_DEFLATED) as zf:
         for root, dirs, files in os.walk(build_dir.parent / "Karpagavalli_Apex"):
             # Exclude unwanted directories
             dirs[:] = [d for d in dirs if d not in ["__pycache__", "node_modules", "venv", ".pytest_cache", ".git"]]
@@ -105,11 +103,15 @@ def build_submission():
                 arcname = file_path.relative_to(build_dir.parent)
                 zf.write(file_path, arcname)
 
-    # Make local copy
-    shutil.copy2(zip_dest_d, zip_dest_local)
+    zip_size_mb = zip_dest_local.stat().st_size / (1024 * 1024)
+    print(f"\n[SUCCESS] Submission ZIP created at:\n  • {zip_dest_local} ({zip_size_mb:.2f} MB)")
 
-    zip_size_mb = zip_dest_d.stat().st_size / (1024 * 1024)
-    print(f"\n[SUCCESS] ZIP created at:\n  1. {zip_dest_d} ({zip_size_mb:.2f} MB)\n  2. {zip_dest_local} ({zip_size_mb:.2f} MB)")
+    # Attempt copy to D:\ root if permissions permit
+    try:
+        shutil.copy2(zip_dest_local, zip_dest_d)
+        print(f"  • {zip_dest_d} ({zip_size_mb:.2f} MB)")
+    except Exception as e:
+        print(f"  (Note: Root D:\\ copy skipped due to sandbox file protection: {e})")
 
 if __name__ == "__main__":
     build_submission()
