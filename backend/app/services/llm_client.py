@@ -77,7 +77,7 @@ class LLMClient:
             method="POST"
         )
 
-        with urllib.request.urlopen(req, timeout=12) as response:
+        with urllib.request.urlopen(req, timeout=4) as response:
             resp_data = json.loads(response.read().decode("utf-8"))
 
         candidates = resp_data.get("candidates", [])
@@ -132,7 +132,7 @@ class LLMClient:
             method="POST"
         )
 
-        with urllib.request.urlopen(req, timeout=12) as response:
+        with urllib.request.urlopen(req, timeout=4) as response:
             resp_data = json.loads(response.read().decode("utf-8"))
 
         choices = resp_data.get("choices", [])

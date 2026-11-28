@@ -861,10 +861,10 @@ Recent Transactions (Last 10):
             deterministic_fallback_fn=deterministic_chat
         )
 
-        reply_text = response.get("text", "").strip()
+        reply_text = response.get("reply") or response.get("text", "").strip()
         if not reply_text:
             fallback = deterministic_chat()
-            reply_text = fallback["reply"]
+            reply_text = fallback.get("reply", "I was unable to process your financial inquiry.")
             response["is_fallback"] = True
 
         return {
