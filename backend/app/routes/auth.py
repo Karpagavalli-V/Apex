@@ -147,6 +147,49 @@ def get_current_user_profile():
     }), 200
 
 
+@auth_bp.route("/profile", methods=["PUT"])
+@auth_bp.route("/me", methods=["PUT"])
+@jwt_required
+def update_user_profile():
+    """
+    Updates the authenticated user's personal details (full_name, phone_number).
+    """
+    current_user = get_current_user()
+    data = request.get_json(silent=True) or {}
+
+    full_name = str(data.get("full_name", "")).strip()
+    phone_number = str(data.get("phone_number") or data.get("phone") or "").strip()
+
+    if not full_name:
+        raise ValidationError("Full name cannot be empty.")
+
+    db = mongo_manager.get_db()
+    if db is None:
+        raise RuntimeError("Database service is currently unavailable.")
+
+    update_fields = {
+        "full_name": full_name,
+        "phone_number": phone_number,
+        "updated_at": datetime.now(timezone.utc)
+    }
+
+    db.users.update_one(
+        {"user_id": current_user["user_id"]},
+        {"$set": update_fields}
+    )
+
+    updated_doc = db.users.find_one({"user_id": current_user["user_id"]})
+    logger.info(f"User {current_user['user_id']} updated profile information.")
+
+    return jsonify({
+        "success": True,
+        "message": "Profile updated successfully.",
+        "data": {
+            "user": User.serialize(updated_doc)
+        }
+    }), 200
+
+
 @auth_bp.route("/change-password", methods=["POST"])
 @jwt_required
 def change_password():

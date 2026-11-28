@@ -77,6 +77,11 @@ export const AuthProvider = ({ children }) => {
     return newUser;
   }, []);
 
+  const updateUser = useCallback((updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem('apex_bank_user', JSON.stringify(updatedUser));
+  }, []);
+
   const value = {
     user,
     token,
@@ -85,6 +90,7 @@ export const AuthProvider = ({ children }) => {
     isAdmin: user?.role === 'admin',
     login,
     register,
+    updateUser,
     logout,
   };
 

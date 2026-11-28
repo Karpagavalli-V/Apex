@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
   CreditCard,
@@ -26,6 +26,7 @@ export const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     { name: 'Wealth & Health', to: '/wealth', icon: Activity, badge: 'PRO' },
     { name: 'Fraud Monitoring', to: '/fraud-monitoring', icon: ShieldAlert },
     { name: 'AI Financial Assistant', to: '/ai-assistant', icon: Sparkles, badge: 'AI' },
+    { name: 'Profile & Security', to: '/profile', icon: User },
   ];
 
   return (
@@ -101,12 +102,17 @@ export const Sidebar = ({ mobileOpen, setMobileOpen }) => {
         {/* User Profile & Logout Bottom Card */}
         <div className="p-4 border-t border-white/[0.07]">
           <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white/[0.045] border border-white/[0.08]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-brand-500/15 border border-brand-400/20 flex items-center justify-center text-brand-300 font-semibold text-xs shrink-0">
+            <Link
+              to="/profile"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-80 transition-opacity cursor-pointer group"
+              title="View & Edit Profile Settings"
+            >
+              <div className="w-9 h-9 rounded-xl bg-brand-500/15 border border-brand-400/20 flex items-center justify-center text-brand-300 font-semibold text-xs shrink-0 group-hover:border-brand-400/40">
                 {user?.username?.charAt(0).toUpperCase() || <User className="w-4 h-4" />}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-white truncate leading-tight">
+                <p className="text-xs font-semibold text-white truncate leading-tight group-hover:text-brand-300 transition-colors">
                   {user?.full_name || user?.username}
                 </p>
                 <p className="text-[10px] text-brand-300 font-mono truncate">
@@ -118,7 +124,7 @@ export const Sidebar = ({ mobileOpen, setMobileOpen }) => {
                   </Badge>
                 </div>
               </div>
-            </div>
+            </Link>
 
             <button
               onClick={logout}

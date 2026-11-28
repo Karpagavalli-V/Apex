@@ -13,6 +13,7 @@ import TransactionsPage from '../pages/TransactionsPage';
 import FraudMonitoringPage from '../pages/FraudMonitoringPage';
 import AIAssistantPage from '../pages/AIAssistantPage';
 import FinancialHealthPage from '../pages/FinancialHealthPage';
+import ProfilePage from '../pages/ProfilePage';
 import HomePage from '../pages/HomePage';
 
 export const AppRoutes = () => {
@@ -38,6 +39,7 @@ export const AppRoutes = () => {
         <Route path="/wealth" element={<FinancialHealthPage />} />
         <Route path="/fraud-monitoring" element={<FraudMonitoringPage />} />
         <Route path="/ai-assistant" element={<AIAssistantPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
       </Route>
 
       {/* Wildcard Fallback */}

@@ -24,12 +24,20 @@ export const authService = {
     return response.data.user;
   },
 
+  async updateProfile({ full_name, phone_number }) {
+    const response = await apiClient.put('/auth/profile', {
+      full_name,
+      phone_number,
+    });
+    return response.data;
+  },
+
   async changePassword({ old_password, new_password }) {
     const response = await apiClient.post('/auth/change-password', {
       old_password,
       new_password,
     });
-    return response;
+    return response.data || response;
   },
 
   async setTransactionPin({ pin, confirm_pin }) {
