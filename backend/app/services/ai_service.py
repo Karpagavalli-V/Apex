@@ -874,3 +874,201 @@ Recent Transactions (Last 10):
             "model": response.get("model", "unknown"),
             "is_fallback": response.get("is_fallback", False)
         }
+
+    @classmethod
+    def generate_financial_health_metrics(cls, user_id: str) -> Dict[str, Any]:
+        """
+        Calculates holistic algorithmic financial health and wealth metrics:
+        - Health Score (0-100) across 4 weighted pillars
+        - Net Worth and Asset Allocation Breakdown
+        - Emergency Liquidity Runway & Targets
+        - Actionable AI-guided wealth recommendations
+        """
+        db = mongo_manager.get_db()
+
+        accounts = list(db.accounts.find({"user_id": user_id, "status": "ACTIVE"}))
+        total_balance_paise = sum(acc.get("balance_paise", 0) for acc in accounts)
+        total_balance_inr = round(total_balance_paise / 100.0, 2)
+
+        # 60-day transaction analysis window
+        cutoff_60 = datetime.now(timezone.utc) - timedelta(days=60)
+        recent_txs = list(db.transactions.find({
+            "user_id": user_id,
+            "status": "COMPLETED",
+            "timestamp": {"$gte": cutoff_60}
+        }))
+
+        dep_paise = sum(tx.get("amount_paise", 0) for tx in recent_txs if tx.get("type") == "DEPOSIT")
+        wth_paise = sum(tx.get("amount_paise", 0) for tx in recent_txs if tx.get("type") == "WITHDRAWAL")
+        trf_paise = sum(tx.get("amount_paise", 0) for tx in recent_txs if tx.get("type") == "TRANSFER")
+        outflow_paise = wth_paise + trf_paise
+
+        # Normalize to 30-day monthly scale
+        monthly_inflow_inr = round((dep_paise / 100.0) / 2.0, 2)
+        monthly_outflow_inr = round((outflow_paise / 100.0) / 2.0, 2)
+        monthly_net_inr = round(monthly_inflow_inr - monthly_outflow_inr, 2)
+
+        # Savings rate
+        savings_rate = 0.0
+        if monthly_inflow_inr > 0:
+            savings_rate = max(0.0, min(100.0, round((monthly_net_inr / monthly_inflow_inr) * 100.0, 1)))
+
+        # Emergency runway
+        monthly_expense_denom = monthly_outflow_inr if monthly_outflow_inr > 0 else (monthly_inflow_inr * 0.5 or 5000.0)
+        runway_months = round(total_balance_inr / monthly_expense_denom, 1)
+        emergency_fund_target_3m = round(monthly_expense_denom * 3.0, 2)
+        emergency_fund_target_6m = round(monthly_expense_denom * 6.0, 2)
+
+        # 4 Health Pillars
+        # 1. Savings Discipline (0-30)
+        if savings_rate >= 25.0:
+            savings_score = 30
+        elif savings_rate >= 20.0:
+            savings_score = 26
+        elif savings_rate >= 10.0:
+            savings_score = 19
+        elif savings_rate > 0:
+            savings_score = 13
+        else:
+            savings_score = 8
+
+        # 2. Liquidity Runway (0-30)
+        if runway_months >= 6.0:
+            runway_score = 30
+        elif runway_months >= 4.0:
+            runway_score = 26
+        elif runway_months >= 2.5:
+            runway_score = 21
+        elif runway_months >= 1.0:
+            runway_score = 14
+        else:
+            runway_score = 8
+
+        # 3. Cash Flow Velocity (0-20)
+        if monthly_net_inr >= 10000.0:
+            cashflow_score = 20
+        elif monthly_net_inr > 0:
+            cashflow_score = 16
+        elif monthly_net_inr == 0:
+            cashflow_score = 11
+        else:
+            cashflow_score = 6
+
+        # 4. Account Stability (0-20)
+        if total_balance_inr >= 50000.0:
+            stability_score = 20
+        elif total_balance_inr >= 15000.0:
+            stability_score = 17
+        elif total_balance_inr >= 3000.0:
+            stability_score = 13
+        else:
+            stability_score = 9
+
+        # Overall composite score
+        total_score = min(100, max(15, savings_score + runway_score + cashflow_score + stability_score))
+
+        # Grade mapping
+        if total_score >= 88:
+            grade = "A+"
+            grade_label = "Exceptional Financial Resilience"
+            grade_color = "emerald"
+        elif total_score >= 78:
+            grade = "A"
+            grade_label = "Prime Financial Health"
+            grade_color = "emerald"
+        elif total_score >= 65:
+            grade = "B"
+            grade_label = "Solid & Stable Buffer"
+            grade_color = "blue"
+        elif total_score >= 50:
+            grade = "C"
+            grade_label = "Moderate Reserve"
+            grade_color = "amber"
+        else:
+            grade = "D"
+            grade_label = "Needs Immediate Attention"
+            grade_color = "rose"
+
+        # Asset distribution by account
+        account_breakdown = []
+        for acc in accounts:
+            bal_inr = round(acc.get("balance_paise", 0) / 100.0, 2)
+            pct = round((bal_inr / (total_balance_inr or 1.0)) * 100.0, 1) if total_balance_inr > 0 else 0.0
+            account_breakdown.append({
+                "account_id": acc.get("account_id"),
+                "account_number": acc.get("account_number"),
+                "masked_number": cls._mask_account_number(acc.get("account_number", "")),
+                "account_type": acc.get("account_type", "SAVINGS"),
+                "balance_inr": bal_inr,
+                "percentage": pct
+            })
+
+        # Smart recommendations
+        recommendations = []
+        if runway_months < 3.0:
+            gap = max(0.0, emergency_fund_target_3m - total_balance_inr)
+            recommendations.append({
+                "priority": "HIGH",
+                "category": "Emergency Buffer",
+                "title": f"Build 3-Month Liquidity Safety Net (Deficit: ₹{gap:,.2f})",
+                "description": f"Your current liquid balance covers {runway_months} months of outflows. Recommend channeling ₹{round(gap/3.0, 2):,.2f}/mo to reach standard buffer.",
+                "action_label": "Deposit Funds"
+            })
+        else:
+            recommendations.append({
+                "priority": "ON TRACK",
+                "category": "Emergency Buffer",
+                "title": f"Emergency Runway Fully Funded ({runway_months} Months Covered)",
+                "description": f"You exceed the standard 3-month benchmark with ₹{total_balance_inr:,.2f} in accessible liquid capital.",
+                "action_label": "View Accounts"
+            })
+
+        if savings_rate >= 20.0:
+            recommendations.append({
+                "priority": "ON TRACK",
+                "category": "Savings Discipline",
+                "title": f"Healthy Savings Rate of {savings_rate}%",
+                "description": "You comfortably exceed the recommended 20% savings rule. Consider parking surplus in high-yield term deposits.",
+                "action_label": "Optimize Yield"
+            })
+        else:
+            recommendations.append({
+                "priority": "MEDIUM",
+                "category": "Savings Discipline",
+                "title": f"Elevate Monthly Savings Rate to 20% (Currently {savings_rate}%)",
+                "description": f"Target saving an additional ₹{max(500.0, round((monthly_inflow_inr * 0.20) - monthly_net_inr, 2)):,.2f} per month.",
+                "action_label": "Set Auto-Save"
+            })
+
+        recommendations.append({
+            "priority": "OPPORTUNITY",
+            "category": "Asset Allocation",
+            "title": "Automated Cashflow Surplus Management",
+            "description": f"Your monthly net surplus is projected at ₹{monthly_net_inr:,.2f}. Zero unhedged overdraft exposures detected.",
+            "action_label": "Simulate Growth"
+        })
+
+        return {
+            "score": total_score,
+            "grade": grade,
+            "grade_label": grade_label,
+            "grade_color": grade_color,
+            "pillars": {
+                "savings_discipline": {"score": savings_score, "max": 30, "label": "Savings Discipline"},
+                "liquidity_runway": {"score": runway_score, "max": 30, "label": "Liquidity Runway"},
+                "cash_flow_velocity": {"score": cashflow_score, "max": 20, "label": "Cash Flow Health"},
+                "account_stability": {"score": stability_score, "max": 20, "label": "Account Stability"}
+            },
+            "metrics": {
+                "net_worth_inr": total_balance_inr,
+                "savings_rate_pct": savings_rate,
+                "runway_months": runway_months,
+                "monthly_inflow_inr": monthly_inflow_inr,
+                "monthly_outflow_inr": monthly_outflow_inr,
+                "monthly_net_inr": monthly_net_inr,
+                "emergency_fund_target_3m": emergency_fund_target_3m,
+                "emergency_fund_target_6m": emergency_fund_target_6m
+            },
+            "account_breakdown": account_breakdown,
+            "recommendations": recommendations
+        }

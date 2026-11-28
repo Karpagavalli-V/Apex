@@ -7,6 +7,7 @@ import {
   ReceiptText,
   ShieldAlert,
   Sparkles,
+  Activity,
   LogOut,
   Building2,
   User,
@@ -22,6 +23,7 @@ export const Sidebar = ({ mobileOpen, setMobileOpen }) => {
     { name: 'Accounts', to: '/accounts', icon: CreditCard },
     { name: 'Banking Operations', to: '/operations', icon: ArrowLeftRight },
     { name: 'Transactions', to: '/transactions', icon: ReceiptText },
+    { name: 'Wealth & Health', to: '/wealth', icon: Activity, badge: 'PRO' },
     { name: 'Fraud Monitoring', to: '/fraud-monitoring', icon: ShieldAlert },
     { name: 'AI Financial Assistant', to: '/ai-assistant', icon: Sparkles, badge: 'AI' },
   ];

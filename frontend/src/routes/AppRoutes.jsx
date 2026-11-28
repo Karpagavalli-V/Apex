@@ -12,6 +12,7 @@ import OperationsPage from '../pages/OperationsPage';
 import TransactionsPage from '../pages/TransactionsPage';
 import FraudMonitoringPage from '../pages/FraudMonitoringPage';
 import AIAssistantPage from '../pages/AIAssistantPage';
+import FinancialHealthPage from '../pages/FinancialHealthPage';
 import HomePage from '../pages/HomePage';
 
 export const AppRoutes = () => {
@@ -34,6 +35,7 @@ export const AppRoutes = () => {
         <Route path="/accounts" element={<AccountsPage />} />
         <Route path="/operations" element={<OperationsPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/wealth" element={<FinancialHealthPage />} />
         <Route path="/fraud-monitoring" element={<FraudMonitoringPage />} />
         <Route path="/ai-assistant" element={<AIAssistantPage />} />
       </Route>

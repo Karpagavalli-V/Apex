@@ -41,6 +41,11 @@ export const aiService = {
     const response = await apiClient.get('/ai/provider-info');
     return normalizeAiResponse(response);
   },
+
+  async getFinancialHealth() {
+    const response = await apiClient.get('/ai/financial-health');
+    return normalizeAiResponse(response);
+  },
 };
 
 export default aiService;

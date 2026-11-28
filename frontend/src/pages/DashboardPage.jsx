@@ -14,6 +14,7 @@ import {
   CreditCard,
   Clock,
   Eye,
+  Activity,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -301,6 +302,35 @@ export const DashboardPage = () => {
           accentColor="amber"
           loading={loadingAi && !currentMonthMetrics && fallbackMonthInflows === 0}
         />
+      </div>
+
+      {/* Financial Health Scorecard Banner */}
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-5 border border-indigo-900/40 text-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 font-bold text-lg font-mono shrink-0 shadow-xs">
+            <Activity className="w-6 h-6" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs uppercase font-bold tracking-wider text-emerald-400">
+                Financial Health & Resilience Hub
+              </span>
+              <span className="text-[10px] bg-white/10 px-2 py-0.5 rounded-full font-semibold border border-white/10 text-slate-200">
+                PRO ANALYTICS
+              </span>
+            </div>
+            <p className="text-sm text-slate-200 font-medium mt-0.5">
+              Track your 4-pillar algorithmic wellness score, emergency runway stress test, and compound wealth simulator.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/wealth"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-md shrink-0"
+        >
+          <span>Explore Wealth Hub</span>
+          <ChevronRight className="w-4 h-4" />
+        </Link>
       </div>
 
       {/* Main Grid: Accounts & Spending Charts */}

@@ -127,3 +127,21 @@ def get_provider_info():
             "fallback_on_error": current_app.config.get("AI_FALLBACK_ON_ERROR", True)
         }
     }), 200
+
+
+@ai_bp.route("/financial-health", methods=["GET"])
+@jwt_required
+def get_financial_health():
+    """
+    Returns algorithmic financial health scorecard, wealth indicators,
+    and resilience metrics for the authenticated customer.
+    """
+    current_user = g.current_user
+    health_data = AIService.generate_financial_health_metrics(
+        user_id=current_user["user_id"]
+    )
+    return jsonify({
+        "success": True,
+        "message": "Financial health and wealth metrics generated successfully",
+        "data": health_data
+    }), 200
