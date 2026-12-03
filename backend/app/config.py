@@ -14,6 +14,27 @@ elif _root_env.exists():
 else:
     load_dotenv()
 
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://apex-bank-frontend.vercel.app",
+]
+
+
+def _parse_cors_origins(raw_origins=None):
+    """Parse explicit CORS origins, stripping trailing slashes and disallowing '*' with credentials."""
+    if not raw_origins:
+        return list(DEFAULT_CORS_ORIGINS)
+
+    parsed = []
+    for origin in raw_origins.split(","):
+        normalized = origin.strip().rstrip("/")
+        if normalized and normalized != "*" and normalized not in parsed:
+            parsed.append(normalized)
+
+    return parsed if parsed else list(DEFAULT_CORS_ORIGINS)
+
+
 class Config:
     """Base application configuration."""
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-secret-key-change-me")
@@ -23,11 +44,7 @@ class Config:
     MONGO_URI = os.getenv("MONGO_URI", "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true")
     DB_NAME = os.getenv("DB_NAME", "banking_dev")
     
-    CORS_ORIGINS = [
-        origin.strip() 
-        for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
-        if origin.strip()
-    ]
+    CORS_ORIGINS = _parse_cors_origins(os.getenv("CORS_ORIGINS"))
     
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
     DEBUG = False
@@ -54,12 +71,14 @@ class TestingConfig(Config):
     DEBUG = False
     DB_NAME = os.getenv("TEST_DB_NAME", "banking_test")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
+    CORS_ORIGINS = list(DEFAULT_CORS_ORIGINS)
 
 
 class ProductionConfig(Config):
     """Production environment configuration with strict validation."""
     DEBUG = False
     TESTING = False
+    CORS_ORIGINS = list(dict.fromkeys([*Config.CORS_ORIGINS, "https://apex-bank-frontend.vercel.app"]))
 
 
 config_by_name = {

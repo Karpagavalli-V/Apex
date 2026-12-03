@@ -293,3 +293,106 @@ def test_database_isolation(client, customer_user):
     # Verify banking_dev does NOT contain this test user
     dev_db = mongo_manager.client["banking_dev"]
     assert dev_db.users.find_one({"username": customer_user["username"]}) is None
+
+
+def test_cors_preflight_allows_vercel_production_origin(client):
+    """Verifies OPTIONS preflight succeeds with explicit CORS headers for Vercel production origin."""
+    res = client.open(
+        "/api/auth/login",
+        method="OPTIONS",
+        headers={
+            "Origin": "https://apex-bank-frontend.vercel.app",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Content-Type, Authorization",
+        },
+    )
+    assert res.status_code == 200
+    assert res.headers.get("Access-Control-Allow-Origin") == "https://apex-bank-frontend.vercel.app"
+    assert res.headers.get("Access-Control-Allow-Credentials") == "true"
+    assert "POST" in res.headers.get("Access-Control-Allow-Methods", "")
+    allowed_headers = res.headers.get("Access-Control-Allow-Headers", "").lower()
+    assert "content-type" in allowed_headers
+    assert "authorization" in allowed_headers
+
+
+def test_cors_preflight_allows_localhost_origin(client):
+    """Verifies localhost development origin and Idempotency-Key header remain permitted."""
+    res = client.open(
+        "/api/auth/login",
+        method="OPTIONS",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Content-Type, Authorization, Idempotency-Key",
+        },
+    )
+    assert res.status_code == 200
+    assert res.headers.get("Access-Control-Allow-Origin") == "http://localhost:5173"
+    assert res.headers.get("Access-Control-Allow-Credentials") == "true"
+    assert "idempotency-key" in res.headers.get("Access-Control-Allow-Headers", "").lower()
+
+
+def test_cors_rejects_untrusted_origin_and_never_emits_wildcard(client):
+    """Verifies untrusted origins are not echoed and wildcard '*' is never used with credentials."""
+    res = client.open(
+        "/api/auth/login",
+        method="OPTIONS",
+        headers={
+            "Origin": "https://untrusted.example.com",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert res.headers.get("Access-Control-Allow-Origin") is None
+    assert res.headers.get("Access-Control-Allow-Origin") != "*"
+
+
+def test_login_post_includes_cors_headers_for_vercel(client, customer_user):
+    """Verifies POST /api/auth/login returns explicit CORS headers for Vercel origin."""
+    res = client.post(
+        "/api/auth/login",
+        headers={"Origin": "https://apex-bank-frontend.vercel.app"},
+        json={
+            "identifier": customer_user["username"],
+            "password": customer_user["password"],
+        },
+    )
+    assert res.status_code == 200
+    assert res.headers.get("Access-Control-Allow-Origin") == "https://apex-bank-frontend.vercel.app"
+    assert res.headers.get("Access-Control-Allow-Credentials") == "true"
+
+
+def test_parse_cors_origins_sanitizes_trailing_slashes_and_wildcards():
+    """Verifies origin parser strips trailing slashes and excludes incompatible wildcard '*'."""
+    from app.config import _parse_cors_origins
+
+    parsed = _parse_cors_origins("https://apex-bank-frontend.vercel.app/, *, http://localhost:5173/")
+    assert parsed == ["https://apex-bank-frontend.vercel.app", "http://localhost:5173"]
+    assert "*" not in parsed
+
+    fallback = _parse_cors_origins("*")
+    assert "*" not in fallback
+    assert "https://apex-bank-frontend.vercel.app" in fallback
+    assert "http://localhost:5173" in fallback
+
+
+def test_production_config_cors_preflight_allows_vercel():
+    """Verifies ProductionConfig allows the Vercel frontend origin even without env override."""
+    from unittest.mock import patch
+    from app import create_app
+
+    with patch("app.extensions.mongo_manager.init_app"):
+        prod_app = create_app("production")
+
+    prod_client = prod_app.test_client()
+    res = prod_client.open(
+        "/api/auth/login",
+        method="OPTIONS",
+        headers={
+            "Origin": "https://apex-bank-frontend.vercel.app",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Content-Type, Authorization",
+        },
+    )
+    assert res.status_code == 200
+    assert res.headers.get("Access-Control-Allow-Origin") == "https://apex-bank-frontend.vercel.app"
+    assert res.headers.get("Access-Control-Allow-Credentials") == "true"

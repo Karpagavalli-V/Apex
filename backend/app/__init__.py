@@ -11,7 +11,6 @@ from app.routes.accounts import accounts_bp
 from app.routes.transactions import transactions_bp
 from app.routes.ml import ml_bp
 from app.routes.ai import ai_bp
-
 def create_app(config_name: str = None) -> Flask:
     """
     Application factory for the AI-Enhanced Banking API.
@@ -19,21 +18,37 @@ def create_app(config_name: str = None) -> Flask:
     """
     if config_name is None:
         config_name = os.getenv("FLASK_ENV", "development")
-
     app = Flask(__name__)
     config_class = config_by_name.get(config_name, config_by_name["default"])
     app.config.from_object(config_class)
+    # Initialize CORS with explicit allowed origins (wildcard '*' is incompatible with credentials)
+    allowed_origins = [
+        origin.strip().rstrip("/")
+        for origin in app.config.get("CORS_ORIGINS", [])
+        if origin and origin.strip() and origin.strip() != "*"
+    ]
+    if not allowed_origins:
+        allowed_origins = [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "https://apex-bank-frontend.vercel.app",
+        ]
 
-    # Initialize CORS
     CORS(
         app,
-        resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}},
-        supports_credentials=True
+        resources={
+            r"/api/*": {
+                "origins": allowed_origins,
+                "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+                "allow_headers": ["Content-Type", "Authorization", "Idempotency-Key"],
+                "expose_headers": ["Content-Disposition"],
+                "supports_credentials": True,
+            }
+        },
+        supports_credentials=True,
     )
-
     # Initialize MongoDB extension & ensure indexes
     mongo_manager.init_app(app)
-
     # Register centralized error handlers
     register_error_handlers(app)
 
